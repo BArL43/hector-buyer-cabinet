@@ -1,0 +1,10 @@
+node_modules
+dist
+.vercel
+.git
+.github
+test-results
+playwright-report
+docs
+*.log
+.env*
