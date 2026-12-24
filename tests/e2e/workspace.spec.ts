@@ -33,7 +33,7 @@ test('две вкладки от уточнения до нового счёта
   await expect(price(manager)).toHaveValue('1500')
   const [buyer] = await Promise.all([
     context.waitForEvent('page'),
-    manager.getByRole('link', { name: /Открыть кабинет покупателя/ }).click(),
+    manager.getByRole('link', { name: /Кабинет покупателя.*новой вкладке/ }).click(),
   ])
   await expect(bill(buyer)).toContainText('131 786 ₽')
   await expect(buyer.locator('[data-line="10"]')).toContainText('Вне итога')
@@ -210,4 +210,26 @@ test('смена фокуса не повторяет анимацию преж�
       ),
   )
   await expect(status).not.toHaveAttribute('data-replayed', 'true', { timeout: 250 })
+})
+
+test('название ссылки смены роли соответствует видимому тексту на телефоне и компьютере', async ({
+  page,
+}) => {
+  for (const [path, href, long, short] of [
+    ['/manager', '/buyer', 'Кабинет покупателя', 'Покупатель'],
+    ['/buyer', '/manager', 'Панель менеджера', 'Менеджер'],
+  ] as const) {
+    await page.goto(path)
+    const link = page.locator('header a[href="' + href + '"]')
+    for (const [width, name] of [
+      [390, short],
+      [1440, long],
+    ] as const) {
+      await page.setViewportSize({ width, height: 850 })
+      await expect(link.getByText(name, { exact: true })).toBeVisible()
+      await expect(link).toHaveAccessibleName(new RegExp('^' + name + '.*новой вкладке'), {
+        timeout: 1200,
+      })
+    }
+  }
 })

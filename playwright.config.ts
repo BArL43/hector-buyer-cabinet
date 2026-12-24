@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os'
 // Для тестов выделяем отдельный каталог и не трогаем профиль пользователя.
 function firefoxLaunchOptions() {
   if (process.platform !== 'darwin') return {}
-  const home = resolve('node_modules/.cache/playwright-firefox')
+  // macOS защищает создаваемые Firefox каталоги Documents и Downloads от удаления.
+  // Профиль за пределами проекта не мешает повторному npm ci.
+  const home = resolve(tmpdir(), 'hector-buyer-cabinet-playwright', 'firefox')
   for (const dir of ['Application Support', 'Caches']) {
     mkdirSync(resolve(home, 'Library', dir, 'Firefox/Profiles'), { recursive: true })
   }

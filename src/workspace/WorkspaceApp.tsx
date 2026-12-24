@@ -53,15 +53,11 @@ function Navigation({ manager, open }: { manager: boolean; open: (which: Dialog)
           href={manager ? '/buyer' : '/manager'}
           target="_blank"
           rel="noopener"
-          aria-label={
-            manager
-              ? 'Открыть кабинет покупателя в новой вкладке'
-              : 'Открыть панель менеджера в новой вкладке'
-          }
         >
           <span className={s.long}>{manager ? 'Кабинет покупателя' : 'Панель менеджера'}</span>
           <span className={s.short}>{manager ? 'Покупатель' : 'Менеджер'}</span>
-          <ArrowUpRight size={18} />
+          <span className="sr-only">Откроется в новой вкладке</span>
+          <ArrowUpRight size={18} aria-hidden="true" />
         </a>
         {manager && (
           <button
