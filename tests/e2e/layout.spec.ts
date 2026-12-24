@@ -85,6 +85,16 @@ test('панель и новый счёт выдерживают предель�
     await page.goto(path)
     await expect(page.getByRole('heading', { name: /DEMO-853933-2/ })).toBeVisible()
     await checkRows(page, sizes)
+    // Метрики системного шрифта отличаются на разных устройствах.
+    await page.locator('[data-line="10"]').evaluate((line) => {
+      const sum = line.querySelector<HTMLElement>(':scope > strong')!
+      const price = sum.previousElementSibling as HTMLElement
+      for (const el of [price, sum]) {
+        el.style.fontFamily = 'Verdana, sans-serif'
+        el.style.letterSpacing = '0.06em'
+      }
+    })
+    await checkRows(page, [320, 352, 375, 386, 390, 414, 480, 768, 820, 960, 1440])
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '32px'
     })

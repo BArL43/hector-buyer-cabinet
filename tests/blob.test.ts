@@ -98,3 +98,43 @@ it('после обрыва связи различает сохранение, 
   await expect(save()).rejects.toThrow('offline')
   expect(storage.put).toHaveBeenCalledTimes(3)
 })
+
+it('запрашивает версию исходного объекта для записи после выпуска PDF', async () => {
+  const state = {
+    ...initial(),
+    revision: 2,
+    sequence: 2,
+    offer: { material: 'pvc' as const, price: 150000, term: 'fast' as const },
+    invoice: {
+      at: 1000,
+      amount: 13778600,
+      digest: 'd'.repeat(64),
+      pdf: 'a'.repeat(35000),
+      paid: false,
+    },
+  }
+  storage.get.mockImplementation((_path, options) => {
+    const compressed = new Headers(options.headers).get('accept-encoding') !== 'identity'
+    return snapshot(state, compressed ? 'W/"invoice"' : '"invoice"')
+  })
+  const current = await privateWorkspaces.read(key)
+  expect(current?.tag).toBe('"invoice"')
+})
+
+it('узнаёт сохранённое предложение после обрыва связи независимо от порядка полей JSON', async () => {
+  const offer = { material: 'pp', term: 'later', price: 189950 } as const
+  const next = { ...initial(), revision: 3, offer }
+  storage.put.mockRejectedValueOnce(new Error('offline'))
+  storage.get.mockResolvedValueOnce(
+    snapshot(
+      {
+        ...next,
+        offer: { material: 'pp', price: 189950, term: 'later' },
+      },
+      '"third"',
+    ),
+  )
+  await expect(privateWorkspaces.save(key, '"second"', next, Date.now() + 60000)).resolves.toBe(
+    true,
+  )
+})

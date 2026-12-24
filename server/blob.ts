@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import type { WorkspaceStore } from './workspaceStore.ts'
 import { recordSchema } from './workflow.ts'
 import { get, put } from '@vercel/blob'
@@ -48,6 +49,8 @@ export const privateWorkspaces: WorkspaceStore = {
     const data = await get(workspacePath(key), {
       access: 'private',
       useCache: false,
+      // Сжатый ответ с PDF получает слабый ETag, непригодный для ifMatch.
+      headers: { 'Accept-Encoding': 'identity' },
       abortSignal: AbortSignal.timeout(3700),
     })
     if (!data) return null
@@ -72,7 +75,7 @@ export const privateWorkspaces: WorkspaceStore = {
     } catch (error) {
       // Запись могла успеть пройти до сетевой ошибки. Не повторяем её вслепую.
       const latest = await privateWorkspaces.read(key)
-      if (latest && latest.tag !== tag) return JSON.stringify(latest.state) === JSON.stringify(next)
+      if (latest && latest.tag !== tag) return isDeepStrictEqual(latest.state, next)
       throw error
     }
   },
