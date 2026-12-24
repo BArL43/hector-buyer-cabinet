@@ -4,10 +4,10 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
-.vercel/
 .DS_Store
 .env*
 *.local
 *.log
 *.tsbuildinfo
 .vite/
+.vercel
