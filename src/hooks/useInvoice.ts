@@ -28,7 +28,7 @@ function save(file: Blob, filename: string) {
 export function useInvoice(bill: Bill | null) {
   const [state, setState] = useState<'idle' | 'loading' | 'error' | 'saved'>('idle')
   const active = useRef<AbortController | null>(null)
-  useEffect(() => () => active.current?.abort(), [])
+  useEffect(() => () => active.current?.abort(), [bill?.number])
   async function download() {
     if (!bill?.file || active.current) return
     const request = new AbortController()

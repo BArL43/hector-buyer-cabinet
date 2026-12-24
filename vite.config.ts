@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   appType: 'mpa',
+  build: { rolldownOptions: { input: ['index.html', 'workspace.html'] } },
   plugins: [react(), !process.env.VITEST && localApi],
   // Vitest загружает серверные модули напрямую для тестов компонентов в jsdom.
   server: process.env.VITEST

@@ -1,12 +1,21 @@
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
 import { order, originalBill } from './materials.ts'
 import { isOffer } from '../src/domain/schema.ts'
 import { DEMO_BUYER, readOrder } from '../server/catalog.ts'
 import assert from 'node:assert/strict'
 
 mkdirSync('.runtime', { recursive: true })
+for (const [variant, name] of [
+  ['400Regular', 'regular'],
+  ['700Bold', 'bold'],
+]) {
+  copyFileSync(
+    `node_modules/@expo-google-fonts/roboto/${variant}/Roboto_${variant}.ttf`,
+    `.runtime/${name}.ttf`,
+  )
+}
 const temp = `.runtime/catalog-${process.pid}.sqlite`
 const db = new DatabaseSync(temp)
 try {

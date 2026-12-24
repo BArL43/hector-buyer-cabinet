@@ -1,5 +1,7 @@
 import { useState, useRef, useLayoutEffect } from 'react'
 import {
+  ArrowUpRight,
+  BriefcaseBusiness,
   Building2,
   Check,
   CheckCheck,
@@ -40,7 +42,7 @@ interface Props {
   open: (p: Panel) => void
 }
 
-function Payer({ payer: p }: Pick<RequestView, 'payer'>) {
+export function Payer({ payer: p }: Pick<RequestView, 'payer'>) {
   return (
     <>
       <div className={s.feature}>
@@ -75,7 +77,16 @@ const icons = {
 function Demo({ view, controls }: Pick<Props, 'view' | 'controls'>) {
   return (
     <>
-      <p>Выберите состояние заявки. Только первый пример повторяет исходные данные.</p>
+      <a href="/manager" className={s.managerLink}>
+        <i>
+          <BriefcaseBusiness size={21} />
+        </i>
+        <span>
+          Панель менеджера<small>Подобрать товар и выставить счёт</small>
+        </span>
+        <ArrowUpRight size={18} />
+      </a>
+      <p>Шесть примеров заявки. Первый повторяет исходные данные.</p>
       <div className={s.choices}>
         {(Object.keys(examples) as Scenario[]).map((key) => {
           const [title, detail] = examples[key]
@@ -103,7 +114,7 @@ function Demo({ view, controls }: Pick<Props, 'view' | 'controls'>) {
   )
 }
 
-function Product({ item, view }: { item: Item; view: RequestView }) {
+export function Product({ item, view }: { item: Item; view: RequestView }) {
   const matched = isOffer(item)
   const note = !matched
     ? 'Товар пока не входит в итог.'
@@ -182,7 +193,7 @@ function Question({ view, controls }: Pick<Props, 'view' | 'controls'>) {
   )
 }
 
-function Preview({ file, bill }: { file: Download; bill: Bill }) {
+export function Preview({ file, bill }: { file: Download; bill: Bill }) {
   const [zoom, setZoom] = useState(false)
   const [failed, setFailed] = useState(false)
   return (

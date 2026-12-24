@@ -374,3 +374,17 @@
     background: white;
   }
 }
+.bill[data-issued='true'] .id h2 {
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bill[data-issued='true'] .doc svg {
+    animation: accept 0.2s var(--ease);
+  }
+  @keyframes accept {
+    from {
+      transform: scale(0.91);
+      opacity: 0.45;
+    }
+  }
+}

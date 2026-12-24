@@ -41,7 +41,12 @@ export function Invoice({ view, onPreview, file, floating }: Props) {
   const paid = bill?.payment === 'paid'
   return (
     <>
-      <section className={s.bill} aria-label={label}>
+      <section
+        className={s.bill}
+        aria-label={label}
+        key={bill?.number}
+        data-issued={view.mode === 'workspace' && bill?.lineIds.includes(10)}
+      >
         <i className={s.doc}>
           {bill ? <FileText size={29} strokeWidth={1.7} /> : <Calculator size={27} />}
         </i>

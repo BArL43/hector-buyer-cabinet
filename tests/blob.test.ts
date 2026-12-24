@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { privateAnswers } from '../server/blob'
+import { privateAnswers, privateWorkspaces } from '../server/blob'
+import { initial, type RecordState } from '../server/workflow'
 import { recordKey } from '../server/answers'
 
 const storage = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
@@ -47,4 +48,53 @@ it('не подтверждает потерянную запись и не по
   await expect(privateAnswers.read(key)).rejects.toThrow()
   storage.get.mockResolvedValueOnce(null)
   await expect(privateAnswers.read(key)).resolves.toBeNull()
+})
+
+function snapshot(state: RecordState, etag: string) {
+  return { statusCode: 200, stream: Response.json(state).body, blob: { etag } }
+}
+
+it('создаёт закрытую рабочую копию и обновляет её по версии хранилища', async () => {
+  const next = { ...initial(), revision: 1, waiting: true }
+  const expires = Date.now() + 60000
+  const location = 'workspaces/v1/' + key + '.json'
+  await expect(privateWorkspaces.save(key, null, next, expires)).resolves.toBe(true)
+  expect(storage.put).toHaveBeenCalledWith(
+    location,
+    JSON.stringify(next),
+    expect.objectContaining({
+      access: 'private',
+      ttlDays: 1,
+      addRandomSuffix: false,
+      allowOverwrite: false,
+    }),
+  )
+  storage.get.mockResolvedValueOnce(snapshot(next, 'first'))
+  await expect(privateWorkspaces.read(key)).resolves.toEqual({ state: next, tag: 'first' })
+  expect(storage.get).toHaveBeenCalledWith(
+    location,
+    expect.objectContaining({ access: 'private', useCache: false }),
+  )
+  const cancelled = { ...initial(), revision: 2 }
+  await expect(privateWorkspaces.save(key, 'first', cancelled, expires)).resolves.toBe(true)
+  expect(storage.put).toHaveBeenLastCalledWith(
+    location,
+    JSON.stringify(cancelled),
+    expect.objectContaining({ ifMatch: 'first', access: 'private' }),
+  )
+  await expect(privateWorkspaces.save(key, 'second', next, Date.now() - 1)).resolves.toBe(false)
+  expect(storage.put).toHaveBeenCalledTimes(2)
+})
+
+it('после обрыва связи различает сохранение, конфликт версий и недоступность хранилища', async () => {
+  const next = { ...initial(), revision: 2, waiting: true }
+  const save = () => privateWorkspaces.save(key, 'first', next, Date.now() + 60000)
+  storage.put.mockRejectedValue(new Error('offline'))
+  storage.get.mockResolvedValueOnce(snapshot(next, 'second'))
+  await expect(save()).resolves.toBe(true)
+  storage.get.mockResolvedValueOnce(snapshot({ ...next, waiting: false }, 'other'))
+  await expect(save()).resolves.toBe(false)
+  storage.get.mockResolvedValueOnce(snapshot(initial(), 'first'))
+  await expect(save()).rejects.toThrow('offline')
+  expect(storage.put).toHaveBeenCalledTimes(3)
 })

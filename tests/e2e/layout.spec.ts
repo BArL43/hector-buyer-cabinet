@@ -69,3 +69,25 @@ test('увеличенный текст до 200% без пересечения 
     await checkRows(page, sizes)
   }
 })
+
+test('панель и новый счёт выдерживают предельную цену на разных экранах', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/manager')
+  const price = page.getByRole('textbox', { name: /Цена за штуку/ })
+  await price.fill('99999,99')
+  await expect(page.getByText('531 785,96 ₽')).toBeVisible()
+  await checkRows(page, sizes)
+  await page.getByRole('button', { name: 'Опубликовать предложение' }).click()
+  await page.getByRole('button', { name: 'Выставить счёт' }).click()
+  await page.getByRole('button', { name: 'Выпустить учебный PDF' }).click()
+  await expect(page.getByRole('heading', { name: /DEMO-853933-2/ })).toBeVisible({ timeout: 16000 })
+  for (const path of ['/manager', '/buyer']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: /DEMO-853933-2/ })).toBeVisible()
+    await checkRows(page, sizes)
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px'
+    })
+    await checkRows(page, [320, 360, 390, 480, 568, 640, 768, 928, 1440, 1920])
+  }
+})

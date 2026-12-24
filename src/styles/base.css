@@ -354,3 +354,27 @@ html:has(dialog[open]) {
 button:disabled {
   cursor: progress;
 }
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #005ade;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes reveal-state {
+    from {
+      opacity: 0.62;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .state-in {
+    animation: reveal-state 0.19s var(--ease) both;
+  }
+  html:has(:focus-visible) .state-in {
+    animation: none;
+  }
+}

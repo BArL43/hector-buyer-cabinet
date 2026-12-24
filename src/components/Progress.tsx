@@ -34,7 +34,7 @@ export function Timeline({ phase }: { phase: Phase }) {
   )
 }
 
-function Dial({ matched, total }: RequestView['totals']) {
+export function Dial({ matched, total }: RequestView['totals']) {
   // Один сегмент соответствует одной строке, независимо от количества штук.
   const circumference = 2 * Math.PI * 72
   const arc = circumference / total
@@ -71,6 +71,10 @@ export function nextStep(view: RequestView) {
     case 'received':
       return 'Дальше подберём товары. От вас пока ничего не требуется.'
     case 'ready':
+      if (view.mode === 'workspace' && view.bill?.payment === 'paid')
+        return 'Оплата отмечена в демо. От вас ничего не требуется.'
+      if (view.mode === 'workspace' && view.bill?.lineIds.includes(10))
+        return 'Новый учебный счёт заменяет прежний. Оплачивать его не нужно.'
       return 'Проверьте цены и сроки отгрузки.'
     case 'question':
       return `Подобрано ${view.totals.matched} из ${view.totals.total}. После ответа продолжим подбор.`
@@ -84,8 +88,8 @@ export function nextStep(view: RequestView) {
 
 type Props = {
   view: RequestView
-  onRestart: () => void
-  onReset: () => void
+  onRestart?: () => void
+  onReset?: () => void
   onSteps: () => void
   onPending: () => void
   onQuestion: () => void
@@ -135,7 +139,7 @@ export function Progress({
           <button onClick={onLast} aria-haspopup="dialog">
             Тройник за {money(last.lineTotalKopecks)} {icon}
           </button>{' '}
-          не входит в счёт.
+          {view.bill?.lineIds.includes(last.id) ? 'включён в счёт.' : 'не входит в счёт.'}
         </>
       )
     if (view.answer)
@@ -165,7 +169,7 @@ export function Progress({
   }
   return (
     <>
-      {mode !== 'original' && (
+      {mode !== 'original' && mode !== 'workspace' && (
         <div className={s.banner}>
           <span>
             <Layers size={17} />
@@ -179,7 +183,9 @@ export function Progress({
       <section className={s.hero} aria-label="Состояние заявки">
         <Dial {...view.totals} />
         <div className={s.title}>
-          <h2>{heading}</h2>
+          <h2 key={phase + matched} className="state-in">
+            {heading}
+          </h2>
           <button
             className={`pill ${s.stage}`}
             onClick={onSteps}

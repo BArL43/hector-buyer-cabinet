@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { createApi } from '../server/api'
+import { localWorkspaces } from '../server/workspaceStore'
 import { localAnswers, recordKey } from '../server/answers'
 import { readDocument, readOrder } from '../server/catalog'
 import { orderPath, viewSchema, documentUrl, type Scenario } from '../src/domain/scenarios'
@@ -9,7 +10,13 @@ import { orderPath, viewSchema, documentUrl, type Scenario } from '../src/domain
 const db = new DatabaseSync('.runtime/catalog.sqlite', { readOnly: true })
 const replies = new DatabaseSync(':memory:')
 const answers = localAnswers(replies)
-const api = createApi({ db, answers, secure: true, secret: 'test-only-'.repeat(5) })
+const api = createApi({
+  db,
+  answers,
+  store: localWorkspaces(replies),
+  secure: true,
+  secret: 'test-only-'.repeat(5),
+})
 const get = (path: string, cookie = '') => api.request(path, { headers: { cookie } })
 const questionPath = orderPath + '?demo=question'
 async function start() {

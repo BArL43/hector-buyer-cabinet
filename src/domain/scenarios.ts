@@ -42,22 +42,26 @@ export const invoiceSchema = z.object({
   lineIds: z.array(z.int()),
   file: z.nullable(
     z.object({
-      filename: z.literal('invoice-demo.pdf'),
+      filename: z.union([
+        z.literal('invoice-demo.pdf'),
+        z.string().check(z.regex(/^invoice-853933-\d+\.pdf$/)),
+      ]),
       sha256: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
     }),
   ),
 })
 export type Bill = z.infer<typeof invoiceSchema>
 export type InvoiceFile = NonNullable<Bill['file']> & { url: string }
-export function documentUrl(number: string, filename: 'invoice-demo.pdf' | 'invoice-preview.png') {
-  return `${orderPath}/invoices/${encodeURIComponent(number)}/${filename}`
+export function documentUrl(number: string, filename: string) {
+  const root = number === 'DEMO-853933' ? orderPath : '/api/workspace'
+  return `${root}/invoices/${encodeURIComponent(number)}/${encodeURIComponent(filename)}`
 }
 
 export const viewSchema = z.object({
   number: z.literal('853933'),
   payer: payerSchema,
   items: z.array(itemSchema).check(z.minLength(1)),
-  mode: scenarioName,
+  mode: z.union([scenarioName, z.literal('workspace')]),
   phase: z.enum(['received', 'selection', 'question', 'ready']),
   questionId: z.nullable(z.int()),
   attempt: z.nullable(attemptId),
