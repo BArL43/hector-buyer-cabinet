@@ -26,7 +26,9 @@ async function checkRows(page: Page, widths: number[]) {
           problems.push(`Пересечение в строке ${line.dataset.line}`)
         for (const element of [quantity, total]) {
           if (element.scrollWidth > element.clientWidth + 2)
-            problems.push(`Текст выходит за границы в строке ${line.dataset.line}`)
+            problems.push(
+              `Строка ${line.dataset.line}, ${element === total ? 'итог' : 'расчёт'}: ${element.scrollWidth} px при доступных ${element.clientWidth} px. Шрифт ${getComputedStyle(element).fontSize}.`,
+            )
         }
       }
       return problems

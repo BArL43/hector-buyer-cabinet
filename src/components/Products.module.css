@@ -298,7 +298,7 @@
 @container order (width <= 69rem) {
   .line {
     --thumb: 4.1rem;
-    grid-template-columns: var(--thumb) minmax(0, 1fr) 8.1rem 6rem 1rem;
+    /* Оставляем числам полную ширину при крупном системном шрифте. */
     column-gap: 0.94rem;
   }
   .line + .line::before {
