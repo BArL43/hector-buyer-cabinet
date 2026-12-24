@@ -1,10 +1,22 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { orderSchema, summarize } from '../src/domain/schema'
-import { order } from '../src/domain/order'
+import { order } from '../scripts/materials'
 import { verifyCsv } from '../scripts/csv'
 import { money, positions, productName, eta } from '../src/domain/format'
-import { scenario, phaseOf, byShipment, selectItems, type Scenario } from '../src/domain/scenarios'
+import { byShipment, selectItems, type Scenario } from '../src/domain/scenarios'
+import { scenario as renderOrder, phaseOf } from '../server/proposal'
+import { DatabaseSync } from 'node:sqlite'
+import { readOrder, DEMO_BUYER } from '../server/catalog'
+const db = new DatabaseSync('.runtime/catalog.sqlite', { readOnly: true })
+const stored = readOrder(db, DEMO_BUYER, order.number)!
+db.close()
+const scenario = (mode: Scenario) =>
+  renderOrder(
+    stored,
+    mode,
+    mode === 'question' ? { attempt: '1'.repeat(32), answer: null } : undefined,
+  )
 
 const csv = readFileSync(new URL('../data/positions.csv', import.meta.url), 'utf8')
 const original = scenario('original')

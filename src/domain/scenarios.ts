@@ -1,5 +1,7 @@
-import { order, originalBill } from './order'
-import { isOffer, summarize, type Item } from './schema'
+import { z } from 'zod/mini'
+import { itemSchema, isOffer, type Item } from './schema.ts'
+
+export const orderPath = '/api/orders/853933'
 
 export const examples = {
   original: ['Исходная заявка', '9 из 10 · Счёт на 9 позиций'],
@@ -14,96 +16,61 @@ export type Scenario = keyof typeof examples
 export type Filter = 'all' | 'matched' | 'pending'
 export type Phase = 'received' | 'selection' | 'question' | 'ready'
 
-type Bill = {
-  amount: number
-  lineIds: readonly number[]
-  number: string
-  payment: 'paid' | 'unpaid'
-  file: typeof originalBill | null
+export const scenarioName = z.enum([
+  'original',
+  'received',
+  'selection',
+  'question',
+  'paid',
+  'ready',
+])
+export const answerChoice = z.enum(['pvc', 'other'])
+export type Answer = z.infer<typeof answerChoice>
+export const attemptId = z.string().check(z.regex(/^[0-9a-f]{32}$/))
+
+export const payerSchema = z.object({
+  name: z.string(),
+  inn: z.string(),
+  kpp: z.string(),
+  address: z.string(),
+  email: z.string(),
+})
+export const invoiceSchema = z.object({
+  number: z.string(),
+  amount: z.int().check(z.positive()),
+  payment: z.enum(['unpaid', 'paid']),
+  lineIds: z.array(z.int()),
+  file: z.nullable(
+    z.object({
+      filename: z.literal('invoice-demo.pdf'),
+      sha256: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
+    }),
+  ),
+})
+export type Bill = z.infer<typeof invoiceSchema>
+export type InvoiceFile = NonNullable<Bill['file']> & { url: string }
+export function documentUrl(number: string, filename: 'invoice-demo.pdf' | 'invoice-preview.png') {
+  return `${orderPath}/invoices/${encodeURIComponent(number)}/${filename}`
 }
 
-export function phaseOf(items: readonly Item[], started: boolean, questionId?: number): Phase {
-  if (questionId !== undefined) {
-    if (!started || !items.some((item) => item.id === questionId && !isOffer(item)))
-      throw new Error('Вопрос возможен только в ходе подбора по строке без предложения')
-    return 'question'
-  }
-  if (!started) {
-    if (items.some(isOffer)) throw new Error('До начала подбора в заявке не может быть предложений')
-    return 'received'
-  }
-  return items.every(isOffer) ? 'ready' : 'selection'
-}
-
-function pending({ id, clientName, quantity, unit }: Item): Item {
-  return {
-    id,
-    clientName,
-    quantity,
-    unit,
-    status: 'pending',
-    supplierSku: null,
-    supplierName: null,
-    unitPriceKopecks: null,
-    lineTotalKopecks: null,
-    shippingEta: null,
-  }
-}
-
-// Условное предложение существует только в примере готовой заявки.
-function simulateLastOffer(item: Item): Item {
-  const unitPriceKopecks = 150_000
-  return {
-    ...item,
-    status: 'matched',
-    supplierName: 'Тройник ПВХ DN160/110, 45°',
-    supplierSku: null,
-    unitPriceKopecks,
-    lineTotalKopecks: item.quantity * unitPriceKopecks,
-    shippingEta: null,
-  }
-}
-
-function rowsFor(mode: Scenario) {
-  switch (mode) {
-    case 'received':
-      return order.items.map(pending)
-    case 'question':
-    case 'selection':
-      return order.items.map((row, i) => (i < 3 ? row : pending(row)))
-    case 'ready':
-      return order.items.map((row) => (row.id === 10 ? simulateLastOffer(row) : row))
-    default:
-      return order.items
-  }
-}
-
-function billFor(mode: Scenario): Bill | null {
-  if (mode !== 'original' && mode !== 'paid' && mode !== 'ready') return null
-  return {
-    number: originalBill.number,
-    lineIds: originalBill.lineIds,
-    amount: originalBill.amount,
-    payment: mode === 'paid' ? 'paid' : originalBill.payment,
-    // PDF описывает неоплаченный счёт и незавершённый подбор.
-    file: mode === 'original' ? originalBill : null,
-  }
-}
-
-export function scenario(mode: Scenario) {
-  const items = rowsFor(mode)
-  const questionId = mode === 'question' ? 10 : undefined
-  return {
-    mode,
-    items,
-    questionId,
-    phase: phaseOf(items, mode !== 'received', questionId),
-    totals: summarize(items),
-    bill: billFor(mode),
-  }
-}
-
-export type RequestView = ReturnType<typeof scenario>
+export const viewSchema = z.object({
+  number: z.literal('853933'),
+  payer: payerSchema,
+  items: z.array(itemSchema).check(z.minLength(1)),
+  mode: scenarioName,
+  phase: z.enum(['received', 'selection', 'question', 'ready']),
+  questionId: z.nullable(z.int()),
+  attempt: z.nullable(attemptId),
+  answer: z.nullable(answerChoice),
+  totals: z.object({
+    total: z.int(),
+    matched: z.int(),
+    pending: z.int(),
+    amount: z.nullable(z.int()),
+  }),
+  bill: z.nullable(invoiceSchema),
+})
+export type RequestView = z.infer<typeof viewSchema>
 
 export function selectItems(items: readonly Item[], filter: Filter, query: string) {
   const term = query.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е')

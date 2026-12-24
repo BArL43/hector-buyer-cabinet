@@ -1,5 +1,5 @@
-import raw from '../../data/order.json' with { type: 'json' }
-import { isOffer, orderSchema } from './schema.ts'
+import raw from '../data/order.json' with { type: 'json' }
+import { isOffer, orderSchema } from '../src/domain/schema.ts'
 
 export const order = orderSchema.parse(raw)
 

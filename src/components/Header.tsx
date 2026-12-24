@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Building2, Check, ChevronDown, Copy, SlidersHorizontal } from 'lucide-react'
-import { order } from '../domain/order'
+import type { RequestView } from '../domain/scenarios'
 import s from './Header.module.css'
 
-type Props = { onDemo: () => void; onPayer: () => void; onManualCopy: () => void }
+type Props = {
+  order: RequestView
+  onDemo: () => void
+  onPayer: () => void
+  onManualCopy: () => void
+}
 
-export function Header({ onDemo, onPayer, onManualCopy }: Props) {
+export function Header({ order, onDemo, onPayer, onManualCopy }: Props) {
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return

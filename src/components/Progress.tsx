@@ -66,7 +66,7 @@ function Dial({ matched, total }: RequestView['totals']) {
   )
 }
 
-export function nextStep(view: RequestView, answered: boolean) {
+export function nextStep(view: RequestView) {
   switch (view.phase) {
     case 'received':
       return 'Дальше подберём товары. От вас пока ничего не требуется.'
@@ -75,7 +75,7 @@ export function nextStep(view: RequestView, answered: boolean) {
     case 'question':
       return `Подобрано ${view.totals.matched} из ${view.totals.total}. После ответа продолжим подбор.`
     case 'selection':
-      if (answered) return 'Продолжаем подбор. От вас пока ничего не требуется.'
+      if (view.answer) return 'Продолжаем подбор. От вас пока ничего не требуется.'
       if (view.mode === 'paid')
         return 'Тройник в оплаченный счёт не входит. От вас пока ничего не требуется.'
       return 'Сумма ещё может измениться. От вас пока ничего не требуется.'
@@ -84,7 +84,7 @@ export function nextStep(view: RequestView, answered: boolean) {
 
 type Props = {
   view: RequestView
-  answered: boolean
+  onRestart: () => void
   onReset: () => void
   onSteps: () => void
   onPending: () => void
@@ -93,7 +93,7 @@ type Props = {
 }
 export function Progress({
   view,
-  answered,
+  onRestart,
   onReset,
   onSteps,
   onPending,
@@ -138,7 +138,13 @@ export function Progress({
           не входит в счёт.
         </>
       )
-    if (answered) return 'Ответ остался в демо. Сообщение не отправлено.'
+    if (view.answer)
+      return (
+        <>
+          {view.answer === 'pvc' ? 'ПВХ подходит.' : 'Ищем другой материал.'}{' '}
+          <button onClick={onRestart}>Пройти заново {icon}</button>
+        </>
+      )
     if (pending === 1 && last)
       return (
         <>
@@ -163,7 +169,7 @@ export function Progress({
         <div className={s.banner}>
           <span>
             <Layers size={17} />
-            Пример · {examples[mode][0]}
+            Пример · {view.answer ? 'Ответ сохранён' : examples[mode][0]}
           </span>
           <button onClick={onReset}>
             К исходной заявке <RotateCcw size={15} />
@@ -187,7 +193,7 @@ export function Progress({
         </div>
         <div className={s.hint}>
           <p>{hint()}</p>
-          <p>{nextStep(view, answered)}</p>
+          <p>{nextStep(view)}</p>
         </div>
         <Timeline phase={phase} />
       </section>

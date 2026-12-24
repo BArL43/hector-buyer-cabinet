@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { originalBill } from '../domain/order'
+import { documentUrl, type Bill, type InvoiceFile } from '../domain/scenarios'
 
-export async function fetchInvoice(signal: AbortSignal) {
+export async function fetchInvoice(originalBill: InvoiceFile, signal: AbortSignal) {
   const response = await fetch(originalBill.url, { signal, cache: 'no-store' })
   if (
     !response.ok ||
@@ -15,30 +15,33 @@ export async function fetchInvoice(signal: AbortSignal) {
   return new Blob([bytes], { type: 'application/pdf' })
 }
 
-function save(file: Blob) {
+function save(file: Blob, filename: string) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
-  link.download = originalBill.filename
+  link.download = filename
   document.body.append(link)
   link.click()
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
 
-export function useInvoice(available: boolean) {
+export function useInvoice(bill: Bill | null) {
   const [state, setState] = useState<'idle' | 'loading' | 'error' | 'saved'>('idle')
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
   async function download() {
-    if (!available || active.current) return
+    if (!bill?.file || active.current) return
     const request = new AbortController()
     active.current = request
     setState('loading')
     const timeout = window.setTimeout(() => request.abort('timeout'), 15000)
     try {
-      const file = await fetchInvoice(request.signal)
+      const file = await fetchInvoice(
+        { ...bill.file, url: documentUrl(bill.number, bill.file.filename) },
+        request.signal,
+      )
       request.signal.throwIfAborted()
-      save(file)
+      save(file, bill.file.filename)
       setState('saved')
     } catch {
       if (!request.signal.aborted || request.signal.reason === 'timeout') setState('error')

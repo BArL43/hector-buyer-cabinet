@@ -11,3 +11,5 @@ blob-report/
 *.tsbuildinfo
 .vite/
 .vercel
+
+.runtime/

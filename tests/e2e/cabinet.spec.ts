@@ -20,7 +20,7 @@ async function checkFile(file: Download) {
   expect(file.suggestedFilename()).toBe(source.invoice.filename)
   const [saved, original] = await Promise.all([
     readFile(await file.path()),
-    readFile(resolve('public/materials/invoice-demo.pdf')),
+    readFile(resolve('data/materials/invoice-demo.pdf')),
   ])
   expect(saved.equals(original)).toBe(true)
 }
@@ -243,10 +243,9 @@ test('шесть примеров, уточнение, отдельная опл
   await expect(page.getByText(/От вас пока ничего/)).toHaveCount(0)
   await button(page, /К вопросу/).click()
   await expect(modal(page)).toContainText('подойдёт ПВХ?')
-  await button(page, /Показать пример ответа/).click()
-  await expect(modal(page)).toContainText('Да, ПВХ подходит.')
-  await button(page, /Показать подбор после ответа/).click()
-  await expect(page.getByText(/Ответ остался в демо/)).toBeVisible()
+  await button(page, /Да, ПВХ подходит/).click()
+  await expect(page.getByText(/Ответ сохранён/)).toBeVisible()
+  await expect(page.getByText(/Продолжаем подбор/)).toBeVisible()
   await expect(page.locator('[data-status=matched]')).toHaveCount(3)
   await sample(page, /Счёт оплачен/)
   await expect(bill(page)).toContainText('Оплачен')
@@ -266,6 +265,72 @@ test('шесть примеров, уточнение, отдельная опл
   await sample(page, /Начали подбор/)
   await page.reload()
   await expect(bill(page)).toContainText('Не оплачен')
+})
+
+test('ответ остаётся у этого посетителя до перезапуска примера', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90_000)
+  await sample(page, /Нужно уточнение/)
+  await row(page, 10).click()
+  await audit(page)
+  await button(page, /Нужен другой материал/).click()
+  await expect(page.getByText(/Ищем другой материал/)).toBeVisible()
+  await page.reload()
+  await expect(bill(page)).toContainText('131 786 ₽')
+  await sample(page, /Нужно уточнение/)
+  await expect(page.getByText(/Ищем другой материал/)).toBeVisible()
+  await expect(button(page, /К вопросу/)).toHaveCount(0)
+  const guest = await browser.newPage({ baseURL: baseURL! })
+  try {
+    await guest.goto('/')
+    await sample(guest, /Нужно уточнение/)
+    await expect(button(guest, /К вопросу/)).toBeVisible()
+    await expect(guest.getByText(/Ищем другой материал/)).toHaveCount(0)
+  } finally {
+    await guest.close()
+  }
+  await button(page, /Пройти заново/).click()
+  await expect(button(page, /К вопросу/)).toBeVisible()
+  await button(page, /К вопросу/).click()
+  await button(page, /Да, ПВХ подходит/).click()
+  await expect(page.getByText(/ПВХ подходит\./)).toBeVisible()
+  await expect(row(page, 10)).toContainText('Вне итога')
+})
+
+test('повтор после обрыва связи получает уже сохранённый ответ', async ({ page }) => {
+  await sample(page, /Нужно уточнение/)
+  await button(page, /К вопросу/).click()
+  await page.route(
+    '**/api/orders/853933/clarification',
+    async (route) => {
+      const saved = await route.fetch()
+      expect(saved.status()).toBe(200)
+      await route.fulfill({ status: 503, json: { error: 'unavailable' } })
+    },
+    { times: 1 },
+  )
+  await button(page, /Да, ПВХ подходит/).click()
+  await expect(modal(page).getByRole('alert')).toContainText('Не удалось подтвердить')
+  await expect(page.getByText(/Ответ сохранён/)).toHaveCount(0)
+  await button(page, /Повторить/).click()
+  await expect(page.getByText(/Ответ сохранён/)).toBeVisible()
+  await expect(page.getByText(/ПВХ подходит\./)).toBeVisible()
+})
+
+test('ошибка при загрузке заявки не превращается в пустой заказ', async ({ page }) => {
+  await page.route('**/api/orders/853933', (route) =>
+    route.fulfill({ status: 503, json: { error: 'unavailable' } }),
+  )
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Не удалось загрузить заявку')
+  await expect(page.locator('[data-line]')).toHaveCount(0)
+  await expect(button(page, /Скачать счёт/)).toHaveCount(0)
+  await page.unroute('**/api/orders/853933')
+  await button(page, /Повторить/).click()
+  await expect(bill(page)).toContainText('131 786 ₽')
 })
 
 test('доступность основного экрана и меню примеров', async ({ page }) => {

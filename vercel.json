@@ -3,12 +3,21 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": { "api/index.ts": { "includeFiles": ".runtime/catalog.sqlite", "maxDuration": 15 } },
+  "redirects": [
+    {
+      "source": "/materials/:filename(invoice-demo\\.pdf|invoice-preview\\.png)",
+      "destination": "/api/orders/853933/invoices/DEMO-853933/:filename",
+      "permanent": false
+    }
+  ],
+  "rewrites": [{ "source": "/api/:path*", "destination": "/api" }],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Referrer-Policy", "value": "same-origin" },
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         {
           "key": "Content-Security-Policy",

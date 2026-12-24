@@ -11,8 +11,15 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { order } from '../domain/order'
-import { examples, type RequestView, type Scenario } from '../domain/scenarios'
+import type { OrderControls } from '../hooks/useOrder'
+import {
+  documentUrl,
+  examples,
+  type Answer,
+  type Bill,
+  type RequestView,
+  type Scenario,
+} from '../domain/scenarios'
 import { isOffer, type Item } from '../domain/schema'
 import { money, productName } from '../domain/format'
 import type { Download } from '../hooks/useInvoice'
@@ -27,15 +34,13 @@ export type Panel = 'demo' | 'payer' | 'copy' | 'preview' | 'steps' | 'question'
 interface Props {
   panel: Panel
   view: RequestView
-  answered: boolean
+  controls: OrderControls
   file: Download
   onClose: () => void
   open: (p: Panel) => void
-  onChange: (mode: Scenario, reply?: boolean) => void
 }
 
-function Payer() {
-  const p = order.payer
+function Payer({ payer: p }: Pick<RequestView, 'payer'>) {
   return (
     <>
       <div className={s.feature}>
@@ -67,7 +72,7 @@ const icons = {
   paid: CircleCheck,
   ready: CheckCheck,
 }
-function Demo({ view, onChange }: Pick<Props, 'view' | 'onChange'>) {
+function Demo({ view, controls }: Pick<Props, 'view' | 'controls'>) {
   return (
     <>
       <p>Выберите состояние заявки. Только первый пример повторяет исходные данные.</p>
@@ -76,7 +81,12 @@ function Demo({ view, onChange }: Pick<Props, 'view' | 'onChange'>) {
           const [title, detail] = examples[key]
           const Icon = icons[key]
           return (
-            <button key={key} onClick={() => onChange(key)} aria-pressed={key === view.mode}>
+            <button
+              key={key}
+              disabled={controls.busy}
+              onClick={() => controls.load({ action: 'read', mode: key })}
+              aria-pressed={key === view.mode}
+            >
               <i>
                 <Icon size={21} />
               </i>
@@ -147,8 +157,10 @@ function Product({ item, view }: { item: Item; view: RequestView }) {
   )
 }
 
-function Question({ onResume }: { onResume: () => void }) {
-  const [reply, setReply] = useState(false)
+function Question({ view, controls }: Pick<Props, 'view' | 'controls'>) {
+  function save(choice: Answer) {
+    if (view.attempt) void controls.load({ action: 'answer', choice, attempt: view.attempt })
+  }
   return (
     <>
       <div className={s.topic}>
@@ -156,20 +168,21 @@ function Question({ onResume }: { onResume: () => void }) {
         Позиция № 10 · 4 шт.
       </div>
       <p className={s.question}>Для тройника DN160/110 45° подойдёт ПВХ?</p>
-      {reply && (
-        <p role="status" className={s.reply}>
-          Да, ПВХ подходит.
-        </p>
-      )}
-      <button className="primary" onClick={() => (reply ? onResume() : setReply(true))}>
-        {reply ? 'Показать подбор после ответа' : 'Показать пример ответа'}
+      <button className="primary" disabled={controls.busy} onClick={() => save('pvc')}>
+        Да, ПВХ подходит
       </button>
-      <p className={s.caption}>Демонстрация. Сообщение не отправляется.</p>
+      <button className={s.other} disabled={controls.busy} onClick={() => save('other')}>
+        Нужен другой материал
+      </button>
+      <p className={s.caption}>
+        Учебный пример. Сервер запомнит ответ для этого браузера на срок до суток. Поставщику ничего
+        не отправим.
+      </p>
     </>
   )
 }
 
-function Preview({ file }: { file: Download }) {
+function Preview({ file, bill }: { file: Download; bill: Bill }) {
   const [zoom, setZoom] = useState(false)
   const [failed, setFailed] = useState(false)
   return (
@@ -197,10 +210,10 @@ function Preview({ file }: { file: Download }) {
           aria-label="Предпросмотр счёта"
         >
           <img
-            src="/materials/invoice-preview.png"
+            src={documentUrl(bill.number, 'invoice-preview.png')}
             width="1047"
             height="1480"
-            alt={`Учебный счёт за ${order.processedCount} позиций на ${money(order.totalKopecks)}. Не оплачен.`}
+            alt={`Учебный счёт за ${bill.lineIds.length} позиций на ${money(bill.amount)}. Не оплачен.`}
             onError={() => setFailed(true)}
           />
         </div>
@@ -213,7 +226,7 @@ function Preview({ file }: { file: Download }) {
   )
 }
 
-function CopyField() {
+function CopyField({ number }: Pick<RequestView, 'number'>) {
   const ref = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => ref.current?.select())
@@ -226,7 +239,7 @@ function CopyField() {
         ref={ref}
         className={s.manual}
         readOnly
-        value={order.number}
+        value={number}
         onClick={(e) => e.currentTarget.select()}
       />
     </label>
@@ -239,23 +252,27 @@ const titles = {
   steps: 'Ход заявки',
   question: 'Нужно уточнение',
   copy: 'Номер заявки',
-  preview: `Счёт ${order.invoice.number}`,
 }
 
-export function Panels({ panel, view, answered, open, onClose, file, onChange }: Props) {
-  const title = typeof panel === 'string' ? titles[panel] : `Позиция № ${panel.id}`
+export function Panels({ panel, view, controls, open, onClose, file }: Props) {
+  const title =
+    panel === 'preview'
+      ? `Счёт ${view.bill?.number}`
+      : typeof panel === 'string'
+        ? titles[panel]
+        : `Позиция № ${panel.id}`
   return (
     <Sheet title={title} onClose={onClose} wide={panel === 'preview'}>
       {(dismiss) => (
         <>
-          {panel === 'demo' && <Demo view={view} onChange={onChange} />}
-          {panel === 'payer' && <Payer />}
-          {panel === 'preview' && <Preview file={file} />}
-          {panel === 'copy' && <CopyField />}
+          {panel === 'demo' && <Demo view={view} controls={controls} />}
+          {panel === 'payer' && <Payer payer={view.payer} />}
+          {panel === 'preview' && view.bill?.file && <Preview file={file} bill={view.bill} />}
+          {panel === 'copy' && <CopyField number={view.number} />}
           {panel === 'steps' && (
             <>
               <Timeline phase={view.phase} />
-              <p className={s.caption}>{nextStep(view, answered)}</p>
+              <p className={s.caption}>{nextStep(view)}</p>
               {view.phase === 'question' ? (
                 <button className="primary" onClick={() => open('question')}>
                   К вопросу
@@ -267,8 +284,9 @@ export function Panels({ panel, view, answered, open, onClose, file, onChange }:
               )}
             </>
           )}
-          {panel === 'question' && <Question onResume={() => onChange('selection', true)} />}
+          {panel === 'question' && <Question view={view} controls={controls} />}
           {typeof panel === 'object' && <Product item={panel} view={view} />}
+          {controls.report}
         </>
       )}
     </Sheet>

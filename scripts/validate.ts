@@ -1,15 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { order, originalBill } from '../src/domain/order.ts'
+import { order, originalBill } from './materials.ts'
 import { money } from '../src/domain/format.ts'
 import { verifyCsv } from './csv.ts'
 
 const source = (file: string) => readFile(new URL('../' + file, import.meta.url))
 const [csv, pdf, json, preview] = await Promise.all([
   source('data/positions.csv'),
-  source('public' + originalBill.url),
+  source('data' + originalBill.url),
   source('data/order.json'),
-  source('public/materials/invoice-preview.png'),
+  source('data/materials/invoice-preview.png'),
 ])
 verifyCsv(csv.toString('utf8'), order.items)
 

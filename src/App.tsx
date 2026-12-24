@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Building2, ChevronRight } from 'lucide-react'
-import { order } from './domain/order'
-import { scenario, type RequestView, type Scenario } from './domain/scenarios'
+import { type RequestView } from './domain/scenarios'
+import { useOrder, type OrderControls } from './hooks/useOrder'
 import { Header } from './components/Header'
 import { Progress } from './components/Progress'
 import { Invoice } from './components/Invoice'
@@ -9,27 +9,17 @@ import { Products, type ProductsHandle } from './components/Products'
 import { Panels, type Panel } from './components/Panels'
 import { useInvoice } from './hooks/useInvoice'
 
-interface Screen {
-  revision: number
-  view: RequestView
-  answered: boolean
-}
-
-type PageProps = Omit<Screen, 'revision'> & {
-  onChange: (mode: Scenario, answered?: boolean) => void
-}
-
-function Page({ view, answered, onChange }: PageProps) {
+function Page({ view, controls }: { view: RequestView; controls: OrderControls }) {
+  const { load, cancel, report } = controls
   const [panel, setPanel] = useState<Panel | null>(null)
   const [floating, setFloating] = useState(false)
   const goods = useRef<ProductsHandle>(null)
-  const file = useInvoice(Boolean(view.bill?.file))
+  const file = useInvoice(view.bill)
   const payer = () => setPanel('payer')
-  const close = useCallback(() => setPanel(null), [])
-  function change(mode: Scenario, reply = false) {
-    close()
-    onChange(mode, reply)
-  }
+  const close = useCallback(() => {
+    cancel()
+    setPanel(null)
+  }, [cancel])
   function openLast() {
     const row = view.items.find((item) => item.id === 10)
     if (row) setPanel(row)
@@ -48,6 +38,7 @@ function Page({ view, answered, onChange }: PageProps) {
       }}
     >
       <Header
+        order={view}
         onDemo={() => setPanel('demo')}
         onPayer={payer}
         onManualCopy={() => setPanel('copy')}
@@ -55,13 +46,14 @@ function Page({ view, answered, onChange }: PageProps) {
       <main className="container">
         <Progress
           view={view}
-          answered={answered}
+          onRestart={() => view.attempt && load({ action: 'restart', attempt: view.attempt })}
           onSteps={() => setPanel('steps')}
-          onReset={() => change('original')}
+          onReset={() => load({ action: 'read', mode: 'original' })}
           onLast={openLast}
           onPending={() => goods.current?.showPending()}
           onQuestion={() => setPanel('question')}
         />
+        {!panel && report}
         <Invoice
           view={view}
           file={file}
@@ -77,7 +69,7 @@ function Page({ view, answered, onChange }: PageProps) {
         <button className="payer" aria-haspopup="dialog" onClick={payer}>
           <Building2 size={20} />
           <strong>Реквизиты плательщика</strong>
-          <span>{order.payer.name}</span>
+          <span>{view.payer.name}</span>
           <ChevronRight size={17} />
         </button>
       </main>
@@ -87,9 +79,8 @@ function Page({ view, answered, onChange }: PageProps) {
           open={setPanel}
           onClose={close}
           view={view}
-          answered={answered}
+          controls={controls}
           file={file}
-          onChange={change}
         />
       )}
     </div>
@@ -97,20 +88,13 @@ function Page({ view, answered, onChange }: PageProps) {
 }
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>(() => ({
-    revision: 0,
-    view: scenario('original'),
-    answered: false,
-  }))
-  function change(mode: Scenario, answered = false) {
-    setScreen((previous) => ({ revision: previous.revision + 1, view: scenario(mode), answered }))
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      document.getElementById('request-title')?.focus({ preventScroll: true })
-    })
-  }
-  // При смене примера сбрасываем фильтры и отменяем незавершённую загрузку.
-  return (
-    <Page key={screen.revision} view={screen.view} answered={screen.answered} onChange={change} />
-  )
+  const { screen, controls } = useOrder()
+  if (!screen)
+    return (
+      <main className="start" aria-busy={controls.busy}>
+        <img src="/mark.svg" width="40" height="40" alt="Гектор" />
+        {controls.report}
+      </main>
+    )
+  return <Page key={screen.revision} view={screen.view} controls={controls} />
 }

@@ -82,11 +82,18 @@
   font-size: 1.2rem;
   letter-spacing: -0.02em;
 }
-.reply {
-  background: #dceeff;
-  padding: 0.75rem 1rem;
-  border-radius: 1rem;
-  margin-top: 1rem;
+.other {
+  display: flex;
+  width: 100%;
+  background: #e8eff8;
+  min-height: 3rem;
+  font-size: 0.95rem;
+  margin-top: 0.7rem;
+  padding: 0.6rem 0.98rem;
+  text-align: center;
+}
+.other:hover {
+  background: #dceaff;
 }
 .previewHead {
   font-size: 0.875rem;

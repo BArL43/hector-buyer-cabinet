@@ -9,7 +9,7 @@ const requested = {
   unit: text,
 }
 
-const itemSchema = z.discriminatedUnion('status', [
+export const itemSchema = z.discriminatedUnion('status', [
   z.object({
     ...requested,
     status: z.literal('matched'),
