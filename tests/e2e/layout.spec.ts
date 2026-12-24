@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const sizes = [
+  320, 350, 352, 360, 375, 383, 384, 385, 386, 390, 414, 430, 480, 568, 640, 767, 768, 769, 820,
+  900, 928, 929, 960, 1024, 1104, 1105, 1168, 1280, 1440, 1920, 2560,
+]
+
+async function checkRows(page: Page, widths: number[]) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 880 })
+    const failures = await page.evaluate(() => {
+      const problems: string[] = []
+      const root = document.documentElement
+      if (root.scrollWidth > root.clientWidth + 1) problems.push('Горизонтальная прокрутка')
+      const lines = document.querySelectorAll<HTMLElement>('[data-line]')
+      if (lines.length !== 10) problems.push('Число строк изменилось')
+      for (const line of lines) {
+        const total = line.querySelector(':scope > strong')
+        const quantity = total?.previousElementSibling
+        if (!total || !quantity) throw new Error('В строке нет данных о количестве и сумме')
+        const price = quantity.getBoundingClientRect()
+        const sum = total.getBoundingClientRect()
+        const overlapX = Math.min(price.right, sum.right) - Math.max(price.left, sum.left)
+        const overlapY = Math.min(price.bottom, sum.bottom) - Math.max(price.top, sum.top)
+        if (overlapX > 0.5 && overlapY > 0.5)
+          problems.push(`Пересечение в строке ${line.dataset.line}`)
+        for (const element of [quantity, total]) {
+          if (element.scrollWidth > element.clientWidth + 2)
+            problems.push(`Текст выходит за границы в строке ${line.dataset.line}`)
+        }
+      }
+      return problems
+    })
+    expect(failures, `Ширина ${width} px`).toEqual([])
+  }
+}
+
+test.use({ reducedMotion: 'reduce' })
+
+test('ширина от 320 до 2560 пикселей во всех шести примерах', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  await expect(page.locator('[data-line]')).toHaveCount(10)
+  await checkRows(page, sizes)
+  for (const name of [
+    /Заявка получена/,
+    /Начали подбор/,
+    /Нужно уточнение/,
+    /Счёт оплачен/,
+    /Предложение готово/,
+  ]) {
+    await page.getByRole('button', { name: 'Демо-режим' }).click()
+    await page.getByRole('dialog').getByRole('button', { name }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await checkRows(page, sizes)
+  }
+})
+
+test('увеличенный текст до 200% без пересечения количества и суммы', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/')
+  await expect(page.locator('[data-line]')).toHaveCount(10)
+  for (const size of [20, 24, 32]) {
+    await page.evaluate((value) => {
+      document.documentElement.style.fontSize = `${value}px`
+    }, size)
+    await checkRows(page, sizes)
+  }
+})
