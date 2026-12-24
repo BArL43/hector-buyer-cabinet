@@ -1,0 +1,105 @@
+.window {
+  color: #000;
+  font-size: 1rem;
+  padding: 0;
+  border: 0;
+  width: min(30rem, 94vw);
+  max-width: 100vw;
+  max-height: calc(100dvh - 2rem);
+  border-radius: 1.85rem;
+  background: #fbfdfff5;
+  box-shadow:
+    inset 0 0 0 1px #ffffffa3,
+    0 15px 95px -15px #13294059;
+  backdrop-filter: var(--blur);
+  overscroll-behavior: contain;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scroll-padding-top: 5.25rem;
+}
+.window[data-wide='true'] {
+  width: min(42rem, 96vw);
+}
+.window::backdrop {
+  background: rgb(17 35 61 / var(--veil, 0));
+}
+.body {
+  --side: 1.65rem;
+  padding: 0 var(--side) 1.6rem;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--side)) 1rem;
+  padding: 1.15rem var(--side) 0.67rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(to bottom, #fbfdff 91%, #fbfdff00);
+}
+.head h2 {
+  font-size: 1.35rem;
+  line-height: 1.28;
+  letter-spacing: -0.023em;
+  font-weight: 650;
+}
+.head button {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  background: #e9eef4;
+}
+.body :global(.primary) {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .head button:hover {
+    background: #dbe4ed;
+  }
+}
+@media (max-width: 48rem) {
+  .window,
+  .window[data-wide='true'] {
+    margin: auto auto 0;
+    max-height: 94dvh;
+    width: min(100%, 35rem);
+    border-radius: 1.75rem 1.75rem 0 0;
+  }
+  .body {
+    --side: 1.28rem;
+    padding-bottom: calc(1.66rem + env(safe-area-inset-bottom));
+  }
+  .head {
+    margin-bottom: 0.76rem;
+    padding-block: 1.3rem 0.54rem;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .head:active {
+    cursor: grabbing;
+  }
+  .head:before {
+    content: '';
+    width: 2.63rem;
+    height: 0.32rem;
+    border-radius: 1rem;
+    background: #bdc5cf;
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .head h2 {
+    font-size: 1.23rem;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .window {
+    background: white;
+  }
+}

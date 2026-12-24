@@ -1,0 +1,20 @@
+.picture {
+  display: grid;
+  place-items: center;
+  width: var(--thumb, 5rem);
+  aspect-ratio: 1;
+  flex: none;
+}
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0.24rem 0.16rem #643b1938);
+}
+.picture[data-empty='true'] {
+  background: #edf5ff;
+  border-radius: 1.15rem;
+}
+.picture svg {
+  stroke: #096ee4;
+}

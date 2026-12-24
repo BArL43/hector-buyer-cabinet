@@ -1,24 +1,26 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 
-const text = z.string().trim().min(1)
-const positive = z.int().positive()
-const requested = z.object({
+const text = z.string().check(z.trim(), z.minLength(1))
+const positive = z.int().check(z.positive())
+const requested = {
   id: positive,
   clientName: text,
   quantity: positive,
   unit: text,
-})
+}
 
 const itemSchema = z.discriminatedUnion('status', [
-  requested.extend({
+  z.object({
+    ...requested,
     status: z.literal('matched'),
     supplierName: text,
-    supplierSku: text.nullable(),
+    supplierSku: z.nullable(text),
     unitPriceKopecks: positive,
     lineTotalKopecks: positive,
-    shippingEta: text.nullable(),
+    shippingEta: z.nullable(text),
   }),
-  requested.extend({
+  z.object({
+    ...requested,
     status: z.literal('pending'),
     supplierName: z.null(),
     supplierSku: z.null(),
@@ -53,12 +55,12 @@ export const orderSchema = z
     currency: z.literal('RUB'),
     paymentStatus: z.literal('unpaid'),
     totalCount: positive,
-    processedCount: z.int().nonnegative(),
-    totalKopecks: z.int().nonnegative(),
+    processedCount: z.int().check(z.nonnegative()),
+    totalKopecks: z.int().check(z.nonnegative()),
     payer: z.object({
       name: text,
-      inn: z.string().regex(/^\d{10}$/),
-      kpp: z.string().regex(/^\d{9}$/),
+      inn: z.string().check(z.regex(/^\d{10}$/)),
+      kpp: z.string().check(z.regex(/^\d{9}$/)),
       address: text,
       email: z.email(),
       isFictional: z.literal(true),
@@ -71,25 +73,27 @@ export const orderSchema = z
       isTraining: z.literal(true),
       note: text,
     }),
-    items: z.array(itemSchema).min(1),
+    items: z.array(itemSchema).check(z.minLength(1)),
   })
-  .superRefine((order, ctx) => {
-    const fail = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: 'custom', path, message })
-    const ids = new Set<number>()
-    order.items.forEach((row, i) => {
-      if (ids.has(row.id)) fail(['items', i, 'id'], 'Номер позиции повторяется')
-      ids.add(row.id)
-      if (isOffer(row) && row.quantity * row.unitPriceKopecks !== row.lineTotalKopecks) {
-        fail(
-          ['items', i, 'lineTotalKopecks'],
-          'Сумма строки не совпадает с произведением количества и цены',
-        )
-      }
-    })
-    const { total, matched, amount } = summarize(order.items)
-    if (total !== order.totalCount) fail(['totalCount'], 'Неверное число строк')
-    if (matched !== order.processedCount) fail(['processedCount'], 'Неверное число предложений')
-    if ((amount ?? 0) !== order.totalKopecks)
-      fail(['totalKopecks'], 'Итог не совпадает с суммой предложений')
-  })
+  .check(
+    z.superRefine((order, ctx) => {
+      const fail = (path: (string | number)[], message: string) =>
+        ctx.addIssue({ code: 'custom', path, message })
+      const ids = new Set<number>()
+      order.items.forEach((row, i) => {
+        if (ids.has(row.id)) fail(['items', i, 'id'], 'Номер позиции повторяется')
+        ids.add(row.id)
+        if (isOffer(row) && row.quantity * row.unitPriceKopecks !== row.lineTotalKopecks) {
+          fail(
+            ['items', i, 'lineTotalKopecks'],
+            'Сумма строки не совпадает с произведением количества и цены',
+          )
+        }
+      })
+      const { total, matched, amount } = summarize(order.items)
+      if (total !== order.totalCount) fail(['totalCount'], 'Неверное число строк')
+      if (matched !== order.processedCount) fail(['processedCount'], 'Неверное число предложений')
+      if ((amount ?? 0) !== order.totalKopecks)
+        fail(['totalKopecks'], 'Итог не совпадает с суммой предложений')
+    }),
+  )
