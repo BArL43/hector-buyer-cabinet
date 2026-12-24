@@ -286,6 +286,15 @@ html:has(dialog[open]) {
     grid-column: 2;
   }
 }
+@container order (width < 13rem) {
+  .payer {
+    column-gap: 0.35rem;
+    padding-inline: 0.5rem;
+  }
+  .payer strong {
+    font-size: min(0.95rem, 8.2cqi);
+  }
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
     --surface: #fff;
@@ -373,8 +382,5 @@ summary:focus-visible {
   }
   .state-in {
     animation: reveal-state 0.19s var(--ease) both;
-  }
-  html:has(:focus-visible) .state-in {
-    animation: none;
   }
 }

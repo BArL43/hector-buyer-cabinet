@@ -151,7 +151,7 @@ function Page({ data, connection }: { data: Workspace; connection: Connection })
           <>
             <div className={s.buyerTop}>
               <h1>Заявка № {view.number}</h1>
-              <span className="state-in" key={revision} role="status">
+              <span className="state-in" key={data.offer ? null : data.preference} role="status">
                 {data.preference && !data.offer
                   ? `Вы выбрали ${materialName(data.preference)}`
                   : 'Демо с менеджером'}

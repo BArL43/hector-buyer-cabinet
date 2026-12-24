@@ -576,6 +576,9 @@
   }
 }
 @container order (width < 16.9rem) {
+  .total strong {
+    font-size: min(1.28rem, 9.5cqi);
+  }
   .filters {
     display: grid;
     grid-template-columns: 1fr;

@@ -599,7 +599,7 @@
   .work a:global(.primary):active {
     transform: scale(0.976);
   }
-  .options input:not(:focus-visible) + span + i svg {
+  .options i svg {
     animation: choose 0.15s var(--ease);
   }
   @keyframes choose {
@@ -899,6 +899,12 @@
   }
 }
 @container order (width < 20rem) {
+  .sum dd {
+    font-size: min(1.68rem, 9.2cqi);
+  }
+  .review .sum strong {
+    font-size: min(1.3rem, 9.2cqi);
+  }
   .header {
     display: flex;
     flex-wrap: wrap;

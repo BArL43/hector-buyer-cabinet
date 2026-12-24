@@ -1,6 +1,6 @@
 .bill {
   display: grid;
-  grid-template-columns: auto 1fr 1fr auto;
+  grid-template-columns: auto 1fr minmax(max-content, 1fr) auto;
   align-items: center;
   gap: 0.47rem 1.05rem;
   padding: 1.55rem var(--pad);
@@ -182,7 +182,7 @@
 }
 @container order (width <= 58rem) {
   .bill {
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: 1fr minmax(max-content, 1fr) auto;
   }
   .doc {
     display: none;
@@ -349,6 +349,9 @@
   }
 }
 @container order (width < 16.9rem) {
+  .cost strong {
+    font-size: min(1.21rem, 9.5cqi);
+  }
   .quick {
     display: none;
   }

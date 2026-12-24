@@ -12,6 +12,16 @@ async function checkRows(page: Page, widths: number[]) {
       const problems: string[] = []
       const root = document.documentElement
       if (root.scrollWidth > root.clientWidth + 1) problems.push('Горизонтальная прокрутка')
+      for (const el of document.querySelectorAll<HTMLElement>('main strong')) {
+        if (!el.textContent?.includes('₽') || !el.clientWidth) continue
+        const bounds = el.getBoundingClientRect()
+        if (
+          bounds.left < -1 ||
+          bounds.right > root.clientWidth + 1 ||
+          el.scrollWidth > el.clientWidth + 2
+        )
+          problems.push('Не помещается сумма ' + el.textContent.trim())
+      }
       const lines = document.querySelectorAll<HTMLElement>('[data-line]')
       if (lines.length !== 10) problems.push('Число строк изменилось')
       for (const line of lines) {
@@ -99,5 +109,9 @@ test('панель и новый счёт выдерживают предель�
       document.documentElement.style.fontSize = '32px'
     })
     await checkRows(page, [320, 360, 390, 480, 568, 640, 768, 928, 1440, 1920])
+    await page.evaluate(() => {
+      document.documentElement.style.fontFamily = 'Verdana, sans-serif'
+    })
+    await checkRows(page, [320, 350, 390, 960, 1560])
   }
 })

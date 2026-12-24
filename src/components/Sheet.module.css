@@ -7,11 +7,10 @@
   max-width: 100vw;
   max-height: calc(100dvh - 2rem);
   border-radius: 1.85rem;
-  background: #fbfdfff5;
+  background: #fbfdff;
   box-shadow:
     inset 0 0 0 1px #ffffffa3,
     0 15px 95px -15px #13294059;
-  backdrop-filter: var(--blur);
   overscroll-behavior: contain;
   overflow: auto;
   overflow-wrap: anywhere;

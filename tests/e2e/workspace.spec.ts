@@ -193,3 +193,21 @@ test('при потере ответа проверяет сохранённую
   await expect(summary(page)).toContainText('137 986 ₽')
   expect(writes).toBe(1)
 })
+
+test('смена фокуса не повторяет анимацию прежнего статуса', async ({ page }) => {
+  await page.goto('/manager')
+  const status = page.getByText('Подбираем товары', { exact: true })
+  await status.evaluate(async (element) => {
+    await Promise.allSettled(element.getAnimations().map((a) => a.finished))
+    element.addEventListener('animationstart', () => element.setAttribute('data-replayed', 'true'))
+  })
+  await price(page).click()
+  await current(page).click()
+  await status.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
+  await expect(status).not.toHaveAttribute('data-replayed', 'true', { timeout: 250 })
+})
