@@ -151,6 +151,33 @@ test('предпросмотр, масштабирование и повторн
   await expect(bill(page)).toContainText('Не оплачен')
 })
 
+test('скачивание работает даже при недоступном предпросмотре', async ({ page }) => {
+  await page.route('**/invoice-preview.png', (route) =>
+    route.fulfill({ contentType: 'image/png', body: 'no image' }),
+  )
+  await button(page, /Просмотреть счёт/).click()
+  await expect(modal(page).getByRole('alert')).toContainText('Можно скачать PDF')
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    modal(page)
+      .getByRole('button', { name: /Скачать счёт/ })
+      .click(),
+  ])
+  await checkFile(file)
+})
+
+test('помогает скопировать номер при запрете доступа к буферу обмена', async ({ page }) => {
+  // Приложение не должно менять системный буфер во время проверки.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await button(page, /Скопировать номер заявки/).click()
+  const field = modal(page).getByRole('textbox', { name: 'Скопируйте номер вручную' })
+  await expect(field).toHaveValue(source.number)
+  await expect(field).toBeFocused()
+  await expect(field).toHaveJSProperty('selectionEnd', source.number.length)
+  await page.keyboard.press('Escape')
+  await expect(modal(page)).toHaveCount(0)
+})
+
 test('отклоняет HTML и повреждённый PDF, допускает повтор', async ({ page }) => {
   let attempt = 0
   const downloads: Download[] = []
